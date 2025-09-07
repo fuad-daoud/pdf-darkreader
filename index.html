@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PDF Dark Mode — CSS demo</title>
+    <style>
+      /* Page layout */
+      :root {
+        --bg: #0b0b0c;
+        --ui: #111;
+        --muted: #cfcfcf;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--bg);
+        color: var(--muted);
+        font-family:
+          system-ui,
+          Segoe UI,
+          Roboto,
+          Helvetica,
+          Arial;
+      }
+      .topbar {
+        height: 56px;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(0, 0, 0, 0.06)
+        );
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.02) inset;
+      }
+      .btn {
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 6px 10px;
+        border-radius: 8px;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .container {
+        height: calc(100% - 56px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+      }
+      .viewer-wrap {
+        width: min(1100px, 98%);
+        height: 100%;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+        background: var(--ui);
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* The viewer area */
+      .pdf-area {
+        flex: 1;
+        display: block;
+        position: relative;
+      }
+
+      /* If you open a PDF with <iframe> or <object> a browser's built-in viewer will land inside.
+       Many browsers treat that as a protected page and extensions can't recolor it. We can use CSS filters
+       on the embedding element to achieve a dark look. This inverts everything inside the frame — images
+       will also be inverted. */
+
+      /* Dark-mode filter applied to embedded PDF content */
+      .pdf-embed {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+
+      /* -- DARK FILTER -- tweak the values below to taste -- */
+      .dark-filter {
+        filter: invert(1) hue-rotate(180deg) contrast(0.96) brightness(0.98)
+          saturate(0.9);
+        /* smooth transition when toggling */
+        transition:
+          filter 240ms ease,
+          box-shadow 240ms ease;
+        background: #000; /* for some viewers that show background outside content */
+      }
+
+      /* Optional: if you use pdf.js or a custom HTML renderer you can style UI elements directly.
+       Example CSS for text overlay or page container inside your own viewer (not for builtin viewer): */
+      .page {
+        background: #0b0b0c;
+        color: #e6e6e6;
+      }
+
+      /* Accessibility: add a soft outline for focusable controls */
+      .btn:focus {
+        outline: 2px solid rgba(255, 255, 255, 0.08);
+        outline-offset: 2px;
+      }
+
+      /* Small helper: page info */
+      .spacer {
+        flex: 1;
+      }
+      .hint {
+        opacity: 0.7;
+        font-size: 13px;
+      }
+
+      /* Responsive tweaks */
+      @media (max-width: 720px) {
+        .topbar {
+          padding: 8px;
+        }
+        .btn {
+          padding: 6px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <strong>PDF Dark Mode — CSS demo</strong>
+      <div class="spacer"></div>
+      <div class="hint">Tip: paste a PDF URL below or drop a file</div>
+      <button id="toggle" class="btn">Toggle dark filter</button>
+    </div>
+
+    <div class="container">
+      <div class="viewer-wrap">
+        <div
+          style="
+            padding: 8px 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            background: transparent;
+          "
+        >
+          <input
+            id="url"
+            placeholder="Enter public PDF URL (or leave empty & drop file)"
+            style="
+              flex: 1;
+              padding: 8px;
+              border-radius: 8px;
+              border: 1px solid rgba(255, 255, 255, 0.04);
+              background: transparent;
+              color: var(--muted);
+            "
+          />
+          <button id="open" class="btn">Open</button>
+        </div>
+
+        <div class="pdf-area">
+          <!-- By default this demo uses an <iframe> to host the browser PDF viewer.
+             We apply a CSS filter (.dark-filter) to the iframe to create a dark-mode appearance. -->
+          <iframe
+            id="pdfFrame"
+            class="pdf-embed dark-filter"
+            sandbox="allow-same-origin allow-scripts"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const pdfFrame = document.getElementById("pdfFrame");
+      const toggle = document.getElementById("toggle");
+      const open = document.getElementById("open");
+      const urlInput = document.getElementById("url");
+
+      toggle.addEventListener("click", () => {
+        pdfFrame.classList.toggle("dark-filter");
+        toggle.textContent = pdfFrame.classList.contains("dark-filter")
+          ? "Disable dark filter"
+          : "Enable dark filter";
+      });
+
+      open.addEventListener("click", () => loadURL());
+      urlInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") loadURL();
+      });
+
+      function loadURL() {
+        const url = urlInput.value.trim();
+        if (!url)
+          return alert("Paste a public PDF URL or drop a file onto the page.");
+        // For many servers you can embed the PDF directly.
+        // If it doesn't display (CSP / X-Frame-Options), the iframe will remain empty.
+        pdfFrame.src = url;
+      }
+
+      // Small drag & drop file handling — reads the file as an object URL and displays it in the iframe
+      document.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        document.body.style.opacity = 0.96;
+      });
+      document.addEventListener("dragleave", (e) => {
+        document.body.style.opacity = 1;
+      });
+      document.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        document.body.style.opacity = 1;
+        const f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!f) return;
+        if (f.type !== "application/pdf")
+          return alert("Please drop a PDF file");
+        const url = URL.createObjectURL(f);
+        pdfFrame.src = url;
+        urlInput.value = "";
+      });
+
+      // Load a demo PDF by default (a small, permissive example). You can replace with any public PDF URL.
+      // NOTE: If the PDF server blocks embedding via headers (X-Frame-Options), the iframe may refuse to load.
+      // In that case you should open the PDF in a standalone app or use a server-side proxy.
+      pdfFrame.src =
+        "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf";
+    </script>
+  </body>
+</html>
